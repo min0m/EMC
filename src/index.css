@@ -499,6 +499,60 @@ code { font-family: var(--mono); font-size: 0.88em; color: var(--signal); backgr
 .event-description { color: var(--muted); font-size: 0.9rem; line-height: 1.5; margin: 0.5rem 0 0; }
 .event-actions { display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; }
 
+.event-item--upcoming {
+  border-color: rgba(74,125,232,0.28);
+  background: linear-gradient(180deg, rgba(74,125,232,0.08), var(--surface) 42%);
+  box-shadow: 0 0 0 1px rgba(74,125,232,0.08);
+}
+.event-tag-row { margin-bottom: 0.55rem; }
+.event-pill {
+  display: inline-flex; align-items: center;
+  font-family: var(--mono); font-size: 0.64rem; font-weight: 500;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--signal); background: var(--signal-soft);
+  border: 1px solid rgba(197,232,106,0.2);
+  padding: 0.28em 0.7em; border-radius: 999px;
+}
+.event-item--upcoming .event-day { font-size: 1.15rem; letter-spacing: -0.02em; }
+.event-item--upcoming .event-date { border-color: rgba(74,125,232,0.24); background: rgba(74,125,232,0.08); }
+
+/* event registration modal */
+.modal-box--form { max-width: 760px; max-height: calc(100vh - 3rem); overflow: auto; }
+.modal-form { padding: 2rem; }
+.modal-form-head { margin-bottom: 1.5rem; padding-right: 2rem; }
+.modal-form-head h3 { font-size: 1.8rem; margin-bottom: 0.35rem; }
+.modal-form-head p { margin: 0; }
+.modal-form-meta { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.85rem; }
+.form-label { font-size: 0.88rem; font-weight: 500; color: var(--muted); }
+.radio-group { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; margin-top: 0.35rem; }
+.radio-option {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  color: var(--muted); font-size: 0.92rem; cursor: pointer;
+}
+.radio-option input {
+  appearance: none; -webkit-appearance: none;
+  width: 18px; height: 18px; margin: 0; border-radius: 50%;
+  border: 1px solid var(--line-strong); background: var(--bg-elevated);
+  display: grid; place-items: center; flex-shrink: 0;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.radio-option input::before {
+  content: ""; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--blue); transform: scale(0); transition: transform 0.15s var(--ease);
+}
+.radio-option input:checked { border-color: var(--blue); }
+.radio-option input:checked::before { transform: scale(1); }
+.radio-option input:focus-visible { box-shadow: var(--focus); }
+.radio-option:hover { color: var(--ink); }
+
+@media (max-width: 768px) {
+  .modal-form { padding: 1.25rem; }
+  .modal-form-head { padding-right: 2.25rem; margin-bottom: 1.25rem; }
+  .modal-form-head h3 { font-size: 1.45rem; }
+  .modal-box--form { max-height: calc(100vh - 1.5rem); }
+}
+
+
 .events-aside {
   display: flex; flex-direction: column; gap: 1.25rem;
 }

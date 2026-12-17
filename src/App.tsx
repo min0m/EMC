@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 
-const WEB3FORMS_KEY = '8facfe1e-1254-4b58-b065-402d86c80537'
+const WEB3FORMS_KEY = 'aa5dc79b-0ea5-47f7-82ec-ae60739a1941'
 const CONTACT_EMAIL = 'microsoft.club@esen.tn'
 
 /* ──────────────── Data ──────────────── */
@@ -164,6 +164,89 @@ export default function App() {
   const [galleryFilter, setGalleryFilter] = useState('all')
   const [lightbox, setLightbox] = useState<typeof GALLERY[0] | null>(null)
   const filteredGallery = galleryFilter === 'all' ? GALLERY : GALLERY.filter(g => g.cat === galleryFilter)
+
+  // Event registration modal
+  const [eventModal, setEventModal] = useState<{ title: string; date: string } | null>(null)
+  const [eventValues, setEventValues] = useState({ name: '', email: '', phone: '', university: '', level: '', field: '', source: '', message: '' })
+  const [eventErrors, setEventErrors] = useState<Record<string, string>>({})
+  const [eventStatus, setEventStatus] = useState<{ kind: 'idle' | 'sending' | 'error' | 'success'; msg: string }>({ kind: 'idle', msg: '' })
+  const [eventBot, setEventBot] = useState(false)
+
+  const openEventModal = (title: string, date: string) => {
+    setEventModal({ title, date })
+    setEventErrors({})
+    setEventStatus({ kind: 'idle', msg: '' })
+    setEventBot(false)
+  }
+  const closeEventModal = () => {
+    if (eventStatus.kind === 'sending') return
+    setEventModal(null)
+  }
+
+  useEffect(() => {
+    if (!eventModal && !lightbox) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setLightbox(null)
+        setEventModal(m => (eventStatus.kind === 'sending' ? m : null))
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey) }
+  }, [eventModal, lightbox, eventStatus.kind])
+  const setEventField = (field: string, value: string) => {
+    setEventValues(v => ({ ...v, [field]: value }))
+    setEventErrors(e => { if (!e[field]) return e; const n = { ...e }; delete n[field]; return n })
+  }
+  const validateEvent = () => {
+    const errors: Record<string, string> = {}
+    if (!eventValues.name.trim()) errors.name = 'Please enter your full name.'
+    if (!eventValues.email.trim()) errors.email = 'Please enter your email.'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(eventValues.email.trim())) errors.email = 'Please enter a valid email.'
+    if (!eventValues.phone.trim()) errors.phone = 'Please enter your phone number.'
+    else if (!/^(\+216\s?)?[0-9]{2}\s?[0-9]{3}\s?[0-9]{3}$/.test(eventValues.phone.trim())) errors.phone = 'Use a valid Tunisian number (e.g. +216 12 345 678).'
+    if (!eventValues.university.trim()) errors.university = 'Please enter your university or institution.'
+    if (!eventValues.source) errors.source = 'Please select an option.'
+    return errors
+  }
+  const submitEventRegistration = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (eventBot || eventStatus.kind === 'sending' || !eventModal) return
+    const errors = validateEvent()
+    setEventErrors(errors)
+    if (Object.keys(errors).length) { setEventStatus({ kind: 'error', msg: 'Please complete the highlighted fields.' }); return }
+    setEventStatus({ kind: 'sending', msg: 'Sending your registration...' })
+    const body = new FormData()
+    body.append('access_key', WEB3FORMS_KEY)
+    body.append('subject', `Event Registration: ${eventModal.title}`)
+    body.append('from_name', 'ESEN Microsoft Club Events')
+    body.append('event', eventModal.title)
+    body.append('event_date', eventModal.date)
+    body.append('name', eventValues.name.trim())
+    body.append('email', eventValues.email.trim())
+    body.append('phone', eventValues.phone.trim())
+    body.append('university', eventValues.university.trim())
+    body.append('level', eventValues.level)
+    body.append('field', eventValues.field.trim())
+    body.append('source', eventValues.source)
+    body.append('message', eventValues.message.trim())
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 10000)
+    try {
+      const response = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { Accept: 'application/json' }, body, signal: controller.signal })
+      const result = await response.json()
+      if (!response.ok || !result.success) throw new Error(result.message || 'Submission failed')
+      clearTimeout(timer)
+      setEventStatus({ kind: 'success', msg: 'Registration received. See you there!' })
+      setEventValues({ name: '', email: '', phone: '', university: '', level: '', field: '', source: '', message: '' })
+    } catch (err) {
+      clearTimeout(timer)
+      const aborted = err instanceof Error && err.name === 'AbortError'
+      setEventStatus({ kind: 'error', msg: aborted ? 'The request timed out. Please try again.' : 'We could not send that just now. Please try again.' })
+    }
+  }
 
   // Terminal
   const [termLines, setTermLines] = useState<TermLine[]>([
@@ -543,7 +626,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* ── Events ── */}
+                {/* Events */}
         <section className="section events-section" id="events">
           <div className="container">
             <div className="section-heading">
@@ -556,6 +639,28 @@ export default function App() {
 
             <div className="events-layout">
               <div className="event-list">
+                <article className="event-item event-item--upcoming">
+                  <div className="event-date">
+                    <div className="event-day">TBA</div>
+                    <div className="event-month">SOON</div>
+                  </div>
+                  <div className="event-body">
+                    <div className="event-tag-row">
+                      <span className="event-pill">Upcoming</span>
+                    </div>
+                    <h3>To be announced</h3>
+                    <div className="event-details">
+                      <span className="event-detail">Date: To be announced</span>
+                      <span className="event-detail">Location: To be announced</span>
+                      <span className="event-detail">EMC Community</span>
+                    </div>
+                    <p className="event-description">Something new is on the way. Save your spot now and we&apos;ll reach out with the details as soon as they&apos;re confirmed.</p>
+                    <div className="event-actions">
+                      <button className="button button-primary button-small" type="button" onClick={() => openEventModal('To be announced', 'Date to be announced')}>Register for this event</button>
+                    </div>
+                  </div>
+                </article>
+
                 <article className="event-item">
                   <div className="event-date">
                     <div className="event-day">30</div>
@@ -568,13 +673,14 @@ export default function App() {
                       <span className="event-detail">ESEN Campus</span>
                       <span className="event-detail">EMC Community</span>
                     </div>
-                    <p className="event-description">A full day to meet your people, find your department, and build your first thing with EMC. This edition has wrapped up — catch the recap in the reel, and watch this space for the next one.</p>
+                    <p className="event-description">A full day to meet your people, find your department, and build your first thing with EMC. This edition has wrapped up &mdash; catch the recap in the reel.</p>
                     <div className="event-actions">
-<a className="button button-secondary button-small" href="#join-us" onClick={e => navClick(e as any, 'join-us')}>Membership info</a>
+                      <a className="button button-secondary button-small" href="#join-us" onClick={e => navClick(e as any, 'join-us')}>Membership info</a>
                       <a className="button button-ghost button-small" href="https://www.instagram.com/p/Dd9eqFFg24h/" target="_blank" rel="noopener noreferrer">Watch reel</a>
                     </div>
                   </div>
                 </article>
+
                 <article className="event-item">
                   <div className="event-date">
                     <div className="event-day">28</div>
@@ -587,7 +693,7 @@ export default function App() {
                       <span className="event-detail">ESEN Campus</span>
                       <span className="event-detail">EMC Community</span>
                     </div>
-                    <p className="event-description">A hands-on introduction to web development with the ESEN Microsoft Club. The session has wrapped up — see the photos and recap on Instagram.</p>
+                    <p className="event-description">A hands-on introduction to web development with the ESEN Microsoft Club. The session has wrapped up &mdash; see the photos and recap on Instagram.</p>
                     <div className="event-actions">
                       <a className="button button-ghost button-small" href="https://www.instagram.com/p/DfFoWY7gJdL/?img_index=1" target="_blank" rel="noopener noreferrer">View Instagram post</a>
                     </div>
@@ -598,16 +704,16 @@ export default function App() {
               <aside className="events-aside">
                 <figure className="events-photo">
                   <img src="assets/images/asset-13.jpg" alt="EMC members at a campus event" loading="lazy" />
-                  <figcaption>Past sessions · Coding Universe · Level Up</figcaption>
+                  <figcaption>Past sessions &middot; Coding Universe &middot; Level Up</figcaption>
                 </figure>
                 <p>The room is part of the work. Browse photos from workshops and hackathons in the archive.</p>
-                <a className="text-link" href="#archive" onClick={e => navClick(e as any, 'archive')}>Open the photo archive <span aria-hidden="true">→</span></a>
+                <a className="text-link" href="#archive" onClick={e => navClick(e as any, 'archive')}>Open the photo archive <span aria-hidden="true">&rarr;</span></a>
               </aside>
             </div>
           </div>
         </section>
 
-        {/* ── Resources ── */}
+{/* ── Resources ── */}
         <section className="section resources-section" id="resources">
           <div className="container">
             <div className="section-heading">
@@ -973,7 +1079,103 @@ export default function App() {
 
       </main>
 
-      {/* Lightbox modal */}
+      {/* Event registration modal */}
+      {eventModal && (
+        <div className="modal open" role="dialog" aria-modal="true" aria-label={`Register for ${eventModal.title}`} onClick={e => { if (e.target === e.currentTarget) closeEventModal() }}>
+          <div className="modal-box modal-box--form">
+            <button className="modal-close" type="button" aria-label="Close registration form" onClick={closeEventModal}>x</button>
+            <div className="modal-form">
+              <div className="modal-form-head">
+                <span className="eyebrow">Event registration</span>
+                <h3>{eventModal.title}</h3>
+                <p className="muted">Save your spot. We&apos;ll email you when details are confirmed.</p>
+                <div className="modal-form-meta">
+                  <span className="event-detail">{eventModal.date}</span>
+                  <span className="event-detail">ESEN Microsoft Club</span>
+                </div>
+              </div>
+
+              {eventStatus.kind === 'success' ? (
+                <div className="success-state visible">
+                  <div className="success-mark" aria-hidden="true">&#10003;</div>
+                  <h3>You&apos;re on the list.</h3>
+                  <p className="muted">Registration received. We&apos;ll contact you with the event details soon.</p>
+                  <div className="event-actions" style={{ justifyContent: 'center' }}>
+                    <button className="button button-secondary button-small" type="button" onClick={() => { setEventStatus({ kind: 'idle', msg: '' }); }}>Register another person</button>
+                    <button className="button button-ghost button-small" type="button" onClick={closeEventModal}>Close</button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={submitEventRegistration} noValidate>
+                  <input className="honeypot" type="checkbox" name="botcheck" tabIndex={-1} autoComplete="off" aria-hidden="true" checked={eventBot} onChange={e => setEventBot(e.target.checked)} />
+                  <div className="form-grid">
+                    <div className={`form-group${eventErrors.name ? ' has-error' : ''}`}>
+                      <label htmlFor="ev-name">Full name <span className="req">*</span></label>
+                      <input className="form-input" id="ev-name" name="name" type="text" placeholder="Enter your full name" autoComplete="name" value={eventValues.name} onChange={e => setEventField('name', e.target.value)} aria-invalid={!!eventErrors.name} aria-describedby="ev-name-error" />
+                      <span className="form-error" id="ev-name-error">{eventErrors.name}</span>
+                    </div>
+                    <div className={`form-group${eventErrors.email ? ' has-error' : ''}`}>
+                      <label htmlFor="ev-email">Email address <span className="req">*</span></label>
+                      <input className="form-input" id="ev-email" name="email" type="email" placeholder="you@example.com" autoComplete="email" value={eventValues.email} onChange={e => setEventField('email', e.target.value)} aria-invalid={!!eventErrors.email} aria-describedby="ev-email-error" />
+                      <span className="form-error" id="ev-email-error">{eventErrors.email}</span>
+                    </div>
+                    <div className={`form-group${eventErrors.phone ? ' has-error' : ''}`}>
+                      <label htmlFor="ev-phone">Phone number <span className="req">*</span></label>
+                      <input className="form-input" id="ev-phone" name="phone" type="tel" inputMode="tel" placeholder="+216 XX XXX XXX" autoComplete="tel" value={eventValues.phone} onChange={e => setEventField('phone', e.target.value)} aria-invalid={!!eventErrors.phone} aria-describedby="ev-phone-error" />
+                      <span className="form-error" id="ev-phone-error">{eventErrors.phone}</span>
+                    </div>
+                    <div className={`form-group${eventErrors.university ? ' has-error' : ''}`}>
+                      <label htmlFor="ev-uni">University / Institution <span className="req">*</span></label>
+                      <input className="form-input" id="ev-uni" name="university" type="text" placeholder="Where do you study?" value={eventValues.university} onChange={e => setEventField('university', e.target.value)} aria-invalid={!!eventErrors.university} aria-describedby="ev-uni-error" />
+                      <span className="form-error" id="ev-uni-error">{eventErrors.university}</span>
+                    </div>
+                    <div className="form-group">
+                      <label htmlFor="ev-level">Academic level</label>
+                      <select className="form-select" id="ev-level" name="level" value={eventValues.level} onChange={e => setEventField('level', e.target.value)}>
+                        <option value="">Select your level</option>
+                        {['L1', 'L2', 'L3', 'M1', 'M2'].map(o => <option key={o} value={o}>{o}</option>)}
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label htmlFor="ev-field">Field of study</label>
+                      <input className="form-input" id="ev-field" name="field" type="text" placeholder="Speciality / Major" value={eventValues.field} onChange={e => setEventField('field', e.target.value)} />
+                    </div>
+                    <div className={`form-group full${eventErrors.source ? ' has-error' : ''}`}>
+                      <span className="form-label">How did you hear about us? <span className="req">*</span></span>
+                      <div className="radio-group" role="radiogroup" aria-label="How did you hear about us?">
+                        {[
+                          { id: 'ev-source-instagram', value: 'Instagram', label: 'Instagram' },
+                          { id: 'ev-source-facebook', value: 'Facebook', label: 'Facebook' },
+                          { id: 'ev-source-friends', value: 'Friends', label: 'Friends' },
+                          { id: 'ev-source-university', value: 'University', label: 'University' },
+                          { id: 'ev-source-other', value: 'Other', label: 'Other' },
+                        ].map(opt => (
+                          <label key={opt.id} className="radio-option" htmlFor={opt.id}>
+                            <input id={opt.id} type="radio" name="source" value={opt.value} checked={eventValues.source === opt.value} onChange={e => setEventField('source', e.target.value)} />
+                            <span>{opt.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                      <span className="form-error" id="ev-source-error">{eventErrors.source}</span>
+                    </div>
+                    <div className="form-group full">
+                      <label htmlFor="ev-message">What brings you here?</label>
+                      <textarea className="form-textarea" id="ev-message" name="message" rows={4} placeholder="Tell us a little about your interest in participating..." value={eventValues.message} onChange={e => setEventField('message', e.target.value)} />
+                    </div>
+                  </div>
+                  <button className="button button-primary submit-button" type="submit" disabled={eventStatus.kind === 'sending'}>
+                    {eventStatus.kind === 'sending' ? 'Sending...' : 'Submit registration'}
+                  </button>
+                  <p className="form-note">We only use your details to contact you about this event.</p>
+                  <p className={`form-status${eventStatus.kind === 'error' ? ' error' : ''}`} role="status" aria-live="polite">{eventStatus.msg}</p>
+                </form>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+
       {lightbox && (
         <div className="modal open" role="dialog" aria-modal="true" aria-label={lightbox.alt} onClick={e => { if (e.target === e.currentTarget) setLightbox(null) }}>
           <div className="modal-box">
