@@ -648,7 +648,7 @@ export default function App() {
                     <div className="event-tag-row">
                       <span className="event-pill">Upcoming</span>
                     </div>
-                    <h3>To be announced</h3>
+                    <h3>LEVEL UP! Event</h3>
                     <div className="event-details">
                       <span className="event-detail">Date: To be announced</span>
                       <span className="event-detail">Location: To be announced</span>
@@ -656,7 +656,7 @@ export default function App() {
                     </div>
                     <p className="event-description">Something new is on the way. Save your spot now and we&apos;ll reach out with the details as soon as they&apos;re confirmed.</p>
                     <div className="event-actions">
-                      <button className="button button-primary button-small" type="button" onClick={() => openEventModal('To be announced', 'Date to be announced')}>Register for this event</button>
+                      <button className="button button-primary button-small" type="button" onClick={() => openEventModal('LEVEL UP! Event', 'Date to be announced')}>Register for this event</button>
                     </div>
                   </div>
                 </article>
